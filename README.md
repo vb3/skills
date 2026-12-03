@@ -15,8 +15,8 @@ python3 scripts/install_skills.py --dry-run
 python3 scripts/install_skills.py
 ```
 
-[`skills-manifest.json`](skills-manifest.json) defines the entire contents of
-`~/.copilot/skills`:
+[`skills-manifest.json`](skills-manifest.json) selects which skills this
+installer manages in `~/.copilot/skills`:
 
 - `local` selects skills from this checkout's committed `HEAD`. `skills/*`
   includes every skill directly under `skills/`.
@@ -31,16 +31,18 @@ Kent C. Dodds's `friction-log`, and Microsoft's core Azure, Azure Cost,
 Azure Observability, and Foundry IQ skill packs. Edit the manifest to change
 what a new environment gets.
 
-**Sync replaces the entire `~/.copilot/skills` directory.** It overwrites
-local edits and removes everything not selected by the manifest, including
-manually installed skills and links. Link targets outside this directory
-aren't changed. If `~/.copilot/skills` itself is a symlink, sync refuses to run.
+**Sync leaves unrelated skills, files, and links alone.** If the manifest
+selects an existing name, sync replaces that entry with a fresh copy, overwriting
+any local edits. It replaces a same-name link, not its target. Sync refuses to
+run if `~/.copilot/skills` itself is a link.
 
-Rerun the same command to refresh. A `/*` selector picks up newly added skills
-and drops ones removed upstream. If a selector matches nothing, the script
-warns and treats it as empty. `--dry-run` shows each addition, replacement,
-and removal. The installer fetches and stages every selected skill before
-replacing the existing directory.
+Each installed bundle contains a `.vb3-skills-managed` marker recording its
+name. On rerun, sync removes a marked bundle if the manifest no longer selects
+it, including when a `/*` selector loses a skill upstream. Older installs have
+no marker: the first sync adopts matching names and leaves unmatched ones
+alone. If a selector matches nothing, the script warns and treats it as empty.
+Use `--dry-run` to preview additions, replacements, and removals without
+changing anything.
 
 The script does not run bundled scripts, install plugins or hooks, or change
 project configuration. It does not check for copies installed elsewhere, so

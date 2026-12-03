@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os.path
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,7 @@ from tempfile import TemporaryDirectory, mkdtemp
 
 
 ROOT = Path(__file__).resolve().parents[1]
+MANAGED_MARKER = ".vb3-skills-managed"
 
 
 def git(repo: Path, *args: str, capture: bool = False) -> str:
@@ -74,7 +76,14 @@ def destination_exists(destination: Path) -> bool:
     return destination.is_dir()
 
 
-def replace_skills(skills: dict[str, Path], destination: Path) -> None:
+def is_managed(skill: Path) -> bool:
+    if skill.is_symlink() or skill.is_junction() or not skill.is_dir():
+        return False
+    marker = skill / MANAGED_MARKER
+    return not marker.is_symlink() and marker.is_file() and marker.read_bytes() == skill.name.encode()
+
+
+def replace_skills(skills: dict[str, Path], destination: Path, to_backup: set[str]) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     work = Path(mkdtemp(prefix=".skills-bootstrap-", dir=destination.parent))
     backup = work / "previous"
@@ -82,20 +91,35 @@ def replace_skills(skills: dict[str, Path], destination: Path) -> None:
         replacement = work / "replacement"
         replacement.mkdir()
         for name, source in sorted(skills.items()):
-            shutil.copytree(source, replacement / name)
+            staged = replacement / name
+            shutil.copytree(source, staged)
+            with (staged / MANAGED_MARKER).open("xb") as marker:
+                marker.write(name.encode())
 
-        try:
-            if destination_exists(destination):
-                destination.rename(backup)
+        if not destination_exists(destination):
             replacement.rename(destination)
+            return
+
+        backup.mkdir()
+        try:
+            for name in sorted(to_backup):
+                (destination / name).rename(backup / name)
+            for name in sorted(skills):
+                target = destination / name
+                if target.exists(follow_symlinks=False):
+                    raise FileExistsError(f"Refusing to overwrite an unplanned entry: {target}")
+                (replacement / name).rename(target)
         except (OSError, KeyboardInterrupt):
-            if backup.exists() and not destination.exists():
-                backup.rename(destination)
+            for name in skills:
+                if not (replacement / name).exists():
+                    (destination / name).rename(replacement / name)
+            for previous in backup.iterdir():
+                previous.rename(destination / previous.name)
+            backup.rmdir()
             raise
-        if backup.exists():
-            shutil.rmtree(backup)
+        shutil.rmtree(backup)
     finally:
-        # If restoration fails, keep the previous copy in the staging directory.
+        # If restoration fails, keep the backups in the staging directory.
         if not backup.exists():
             shutil.rmtree(work)
 
@@ -104,13 +128,20 @@ def install(skills: dict[str, Path], destination: Path, *, dry_run: bool) -> Non
     existing = {path.name for path in destination.iterdir()} if destination_exists(destination) else set()
     additions = skills.keys() - existing
     replacements = skills.keys() & existing
-    removals = existing - skills.keys()
+    removals = {name for name in existing - skills.keys() if is_managed(destination / name)}
+    for name in additions:
+        target = destination / name
+        if target.exists(follow_symlinks=False):
+            # A different spelling can resolve to the same entry on this filesystem.
+            entry = target.lstat()
+            if not any(os.path.samestat(entry, (destination / old).lstat()) for old in removals):
+                raise ValueError(f"Skill {name!r} conflicts with an existing entry in {destination}")
     print(f"Destination: {destination}")
     for action, names in (("add", additions), ("replace", replacements), ("remove", removals)):
         for name in sorted(names):
             print(f"  {action:<8}  {name}")
-    if not dry_run:
-        replace_skills(skills, destination)
+    if not dry_run and (skills or removals):
+        replace_skills(skills, destination, replacements | removals)
     print(f"{'Would install' if dry_run else 'Installed'} {len(additions)} skill(s).")
     print(f"{'Would replace' if dry_run else 'Replaced'} {len(replacements)} skill(s).")
     print(f"{'Would remove' if dry_run else 'Removed'} {len(removals)} skill(s).")
