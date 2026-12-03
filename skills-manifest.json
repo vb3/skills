@@ -4,6 +4,7 @@
     "DietrichGebert/ponytail": ["skills/*"],
     "mattpocock/skills": ["skills/engineering/*", "skills/productivity/*", "skills/misc/*"],
     "cathrynlavery/diagram-design": ["skills/diagram-design"],
+    "kentcdodds/kcd-skills": ["skills/friction-log"],
     "microsoft/azure-skills": [
       ".github/plugins/azure-skills/skills/*",
       ".github/plugins/azure-cost/skills/*",

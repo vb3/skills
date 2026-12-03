@@ -27,8 +27,9 @@ python3 scripts/install_skills.py
 
 The manifest includes Ponytail, Matt Pocock's `engineering`, `productivity`,
 and `misc` skills (not the deprecated or in-progress groups), diagram-design,
-and Microsoft's core Azure, Azure Cost, Azure Observability, and Foundry IQ
-skill packs. Edit the manifest to change what a new environment gets.
+Kent C. Dodds's `friction-log`, and Microsoft's core Azure, Azure Cost,
+Azure Observability, and Foundry IQ skill packs. Edit the manifest to change
+what a new environment gets.
 
 **Sync replaces the entire `~/.copilot/skills` directory.** It overwrites
 local edits and removes everything not selected by the manifest, including
@@ -47,6 +48,22 @@ avoid installing the same skill through both this manifest and a plugin or
 extension. For example, GitHub Copilot for Azure installs skills in
 `~/.agents/skills`, which this script does not touch. Start a new Copilot session
 after installing or updating so it discovers the changes.
+
+## Export a skill snapshot
+
+Use `--snapshot` when another tool needs the manifest-selected skills without
+changing your personal install:
+
+```bash
+python3 scripts/install_skills.py --snapshot /path/to/new-catalog
+```
+
+The parent directory must exist and `new-catalog` must not. The command creates
+`skills/<name>/` with each bundle's supporting files and `sources.json` with
+the manifest SHA-256, resolved Git revisions, and skill names. Local skills
+come from this checkout's committed `HEAD` regardless of the caller's working
+directory. A snapshot fails if a selector is unmatched or no skills are
+selected; a failed export doesn't publish a partial catalog.
 
 ## Skills
 

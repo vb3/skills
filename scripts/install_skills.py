@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -23,7 +24,7 @@ def git(repo: Path, *args: str, capture: bool = False) -> str:
     ).stdout or ""
 
 
-def stage_skills(repo: Path, commit: str, selectors: list[str], stage: Path) -> list[Path]:
+def stage_skills(repo: Path, commit: str, selectors: list[str], stage: Path, *, strict: bool = False) -> list[Path]:
     if not isinstance(selectors, list) or not all(isinstance(s, str) and s for s in selectors):
         raise ValueError("Skill selectors must be a list of non-empty directory paths")
     if not selectors:
@@ -42,7 +43,10 @@ def stage_skills(repo: Path, commit: str, selectors: list[str], stage: Path) -> 
             bundles.add(bundle)
             unmatched.difference_update(matches)
     if unmatched:
-        print(f"Warning: No skills match {', '.join(sorted(unmatched))} at {commit}", file=sys.stderr)
+        message = f"No skills match {', '.join(sorted(unmatched))} at {commit}"
+        if strict:
+            raise ValueError(message)
+        print(f"Warning: {message}", file=sys.stderr)
     if not bundles:
         return []
 
@@ -112,35 +116,62 @@ def install(skills: dict[str, Path], destination: Path, *, dry_run: bool) -> Non
     print(f"{'Would remove' if dry_run else 'Removed'} {len(removals)} skill(s).")
 
 
+def resolve_skills(root: Path, manifest: dict, work: Path, *, strict: bool = False) -> tuple[dict[str, Path], dict[str, str]]:
+    skills, revisions = {}, {}
+    for index, (repository, selectors) in enumerate([("local", manifest["local"]), *manifest["external"].items()]):
+        repo, ref = root, "HEAD"
+        if repository != "local":
+            repo, ref = work / f"source-{index}", "FETCH_HEAD"
+            repo.mkdir()
+            git(repo, "init", "--quiet")
+            git(repo, "fetch", "--quiet", "--depth=1", "--no-tags", f"https://github.com/{repository}.git", "HEAD")
+        commit = git(repo, "rev-parse", ref, capture=True).strip()
+        revisions[repository] = commit
+        print(f"{repository} @ {commit}", flush=True)
+        for skill in stage_skills(repo, commit, selectors, work / f"bundle-{index}", strict=strict):
+            if skill.name in skills:
+                raise ValueError(f"Duplicate skill name {skill.name!r} from {repository}")
+            skills[skill.name] = skill
+    return skills, revisions
+
+
+def snapshot(root: Path, destination: Path) -> None:
+    """Publish a new, run-scoped catalog without touching either repository or home skills."""
+    manifest = (root / "skills-manifest.json").read_bytes()
+    if destination.exists() or destination.is_symlink():
+        raise ValueError(f"Snapshot already exists: {destination}")
+    with TemporaryDirectory(dir=destination.parent) as temp:
+        work = Path(temp)
+        skills, revisions = resolve_skills(root, json.loads(manifest), work, strict=True)
+        if not skills:
+            raise ValueError("The manifest selected no skills")
+        catalog = work / "catalog"
+        (catalog / "skills").mkdir(parents=True)
+        for name, source in skills.items():
+            shutil.copytree(source, catalog / "skills" / name)
+        (catalog / "sources.json").write_text(json.dumps({
+            "manifestSha256": hashlib.sha256(manifest).hexdigest(),
+            "revisions": revisions, "skills": sorted(skills),
+        }, indent=2) + "\n", encoding="utf-8")
+        catalog.rename(destination)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync the skills in skills-manifest.json.")
-    parser.add_argument("--dry-run", action="store_true", help="Preview without writing any skills.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--dry-run", action="store_true", help="Preview without writing any skills.")
+    modes.add_argument("--snapshot", type=Path, metavar="DIRECTORY",
+                       help="Export skills/ and sources.json to a new directory instead of syncing personal skills.")
     args = parser.parse_args()
 
     try:
+        if args.snapshot is not None:
+            snapshot(ROOT, args.snapshot)
+            print(f"Exported skill snapshot to {args.snapshot}")
+            return 0
         manifest = json.loads((ROOT / "skills-manifest.json").read_text(encoding="utf-8"))
         with TemporaryDirectory(prefix="copilot-skills-") as temp:
-            work = Path(temp)
-            commit = git(ROOT, "rev-parse", "HEAD", capture=True).strip()
-            print(f"Local checkout @ {commit}", flush=True)
-            local = stage_skills(ROOT, commit, manifest["local"], work / "local")
-            skills = {skill.name: skill for skill in local}
-            if len(skills) != len(local):
-                raise ValueError("Duplicate skill names in the local selection")
-            for index, (repository, selectors) in enumerate(manifest["external"].items()):
-                repo = work / f"source-{index}"
-                repo.mkdir()
-                git(repo, "init", "--quiet")
-                git(
-                    repo, "fetch", "--quiet", "--depth=1", "--no-tags",
-                    f"https://github.com/{repository}.git", "HEAD",
-                )
-                commit = git(repo, "rev-parse", "FETCH_HEAD", capture=True).strip()
-                print(f"{repository} @ {commit}", flush=True)
-                for skill in stage_skills(repo, commit, selectors, work / f"bundle-{index}"):
-                    if skill.name in skills:
-                        raise ValueError(f"Duplicate skill name {skill.name!r} from {repository}")
-                    skills[skill.name] = skill
+            skills, _ = resolve_skills(ROOT, manifest, Path(temp))
             install(skills, Path.home() / ".copilot" / "skills", dry_run=args.dry_run)
     except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
         print(f"Error: {error}", file=sys.stderr)
