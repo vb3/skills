@@ -1,6 +1,6 @@
 ---
 name: tdd-with-agents
-description: Decide whether and how to use test-driven development when a coding agent is writing the code, and run the workflow that replaces it. Use this skill when someone asks for TDD, test-first, or red-green work from an agent, when writing a prompt or instruction file that tells an agent how to test, when refactoring or extending existing or legacy code that an agent will change, when deciding where a human review checkpoint belongs in an agent coding loop, or when judging whether agent-written tests are a real regression safety net using coverage or mutation testing.
+description: Choose a testing workflow for coding agents. Use for explicit TDD, test-first, or red-green requests, deciding agent testing policy or human review checkpoints for tests, reproducing a bug with a failing regression test, protecting behavior during a refactor with characterization tests, or assessing whether agent-written tests catch regressions using coverage, mutation testing, or assertion review. Do not use for routine bug fixes, refactors, feature work, or running tests unless the request calls for one of these testing decisions.
 ---
 
 # TDD with Agents
