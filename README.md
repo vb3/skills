@@ -26,8 +26,9 @@ python3 scripts/install_skills.py
   every skill directly in that group.
 
 The manifest includes Ponytail, Matt Pocock's `engineering`, `productivity`,
-and `misc` skills, and diagram-design. It does not select deprecated or
-in-progress folders. Edit the manifest to change what a new environment gets.
+and `misc` skills (not the deprecated or in-progress groups), diagram-design,
+and Microsoft's core Azure, Azure Cost, Azure Observability, and Foundry IQ
+skill packs. Edit the manifest to change what a new environment gets.
 
 **Sync replaces the entire `~/.copilot/skills` directory.** It overwrites
 local edits and removes everything not selected by the manifest, including
@@ -41,9 +42,11 @@ and removal. The installer fetches and stages every selected skill before
 replacing the existing directory.
 
 The script does not run bundled scripts, install plugins or hooks, or change
-project configuration. It does not check for plugin-supplied copies, so avoid
-installing the same skill through both a plugin and this manifest. Start a new
-Copilot session after installing or updating so it discovers the changes.
+project configuration. It does not check for copies installed elsewhere, so
+avoid installing the same skill through both this manifest and a plugin or
+extension. For example, GitHub Copilot for Azure installs skills in
+`~/.agents/skills`, which this script does not touch. Start a new Copilot session
+after installing or updating so it discovers the changes.
 
 ## Skills
 

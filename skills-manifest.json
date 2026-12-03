@@ -3,6 +3,12 @@
   "external": {
     "DietrichGebert/ponytail": ["skills/*"],
     "mattpocock/skills": ["skills/engineering/*", "skills/productivity/*", "skills/misc/*"],
-    "cathrynlavery/diagram-design": ["skills/diagram-design"]
+    "cathrynlavery/diagram-design": ["skills/diagram-design"],
+    "microsoft/azure-skills": [
+      ".github/plugins/azure-skills/skills/*",
+      ".github/plugins/azure-cost/skills/*",
+      ".github/plugins/azure-observability/skills/*",
+      ".github/plugins/foundry-iq-skills/skills/*"
+    ]
   }
 }
