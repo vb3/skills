@@ -6,7 +6,7 @@ Each active skill lives in its own directory under `skills/`, containing a `SKIL
 that describes when and how the agent should use it, plus any supporting files
 (scripts, templates, references).
 
-## Bootstrap a new environment
+## Sync skills
 
 With Git and Python 3.12+, run from this repository's checkout:
 
@@ -15,21 +15,35 @@ python3 scripts/install_skills.py --dry-run
 python3 scripts/install_skills.py
 ```
 
-This installs standalone skills into `~/.copilot/skills`, available across local
-repositories. It takes the personal skills under `skills/` from the checkout's
-committed `HEAD`, plus Ponytail, Matt Pocock's `engineering`, `productivity`,
-and `misc` skills, and diagram-design at the pinned commits in
-[`profiles/personal.json`](profiles/personal.json). Deprecated and
-in-progress folders are outside the selected skill roots.
+[`skills-manifest.json`](skills-manifest.json) defines the entire contents of
+`~/.copilot/skills`:
 
-The preview fetches the same pinned bundles but writes nothing to the skills
-directory. Both commands leave unrelated skills and identical bundles alone
-and stop before installing anything if a selected name conflicts. Neither runs
-bundled scripts, installs plugins or hooks, nor changes project configuration.
-Review upstream changes before editing the pins. On an existing environment,
-remove or move a conflicting copy deliberately before reinstalling; avoid
-installing the same skills through both a plugin and this profile.
-Start a new Copilot session after installing so it discovers the new skills.
+- `local` selects skills from this checkout's committed `HEAD`. `skills/*`
+  includes every skill directly under `skills/`.
+- `external` lists GitHub repositories and which skills to install from the
+  latest commit on each repository's default branch. A path like
+  `skills/diagram-design` selects one skill; `skills/engineering/*` selects
+  every skill directly in that group.
+
+The manifest includes Ponytail, Matt Pocock's `engineering`, `productivity`,
+and `misc` skills, and diagram-design. It does not select deprecated or
+in-progress folders. Edit the manifest to change what a new environment gets.
+
+**Sync replaces the entire `~/.copilot/skills` directory.** It overwrites
+local edits and removes everything not selected by the manifest, including
+manually installed skills and links. Link targets outside this directory
+aren't changed. If `~/.copilot/skills` itself is a symlink, sync refuses to run.
+
+Rerun the same command to refresh. A `/*` selector picks up newly added skills
+and drops ones removed upstream. If a selector matches nothing, the script
+warns and treats it as empty. `--dry-run` shows each addition, replacement,
+and removal. The installer fetches and stages every selected skill before
+replacing the existing directory.
+
+The script does not run bundled scripts, install plugins or hooks, or change
+project configuration. It does not check for plugin-supplied copies, so avoid
+installing the same skill through both a plugin and this manifest. Start a new
+Copilot session after installing or updating so it discovers the changes.
 
 ## Skills
 

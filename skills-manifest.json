@@ -1,0 +1,8 @@
+{
+  "local": ["skills/*"],
+  "external": {
+    "DietrichGebert/ponytail": ["skills/*"],
+    "mattpocock/skills": ["skills/engineering/*", "skills/productivity/*", "skills/misc/*"],
+    "cathrynlavery/diagram-design": ["skills/diagram-design"]
+  }
+}
