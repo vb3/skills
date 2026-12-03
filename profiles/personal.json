@@ -1,0 +1,14 @@
+{
+  "DietrichGebert/ponytail": {
+    "commit": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+    "roots": ["skills"]
+  },
+  "mattpocock/skills": {
+    "commit": "1f8d61cb8488f474a657391d7d7bdb78a36642d7",
+    "roots": ["skills/engineering", "skills/productivity", "skills/misc"]
+  },
+  "cathrynlavery/diagram-design": {
+    "commit": "8a6398c954b61fd98e0a7cfbd4f384ec10e1b7d6",
+    "roots": ["skills"]
+  }
+}

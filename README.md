@@ -6,6 +6,31 @@ Each active skill lives in its own directory under `skills/`, containing a `SKIL
 that describes when and how the agent should use it, plus any supporting files
 (scripts, templates, references).
 
+## Bootstrap a new environment
+
+With Git and Python 3.12+, run from this repository's checkout:
+
+```bash
+python3 scripts/install_skills.py --dry-run
+python3 scripts/install_skills.py
+```
+
+This installs standalone skills into `~/.copilot/skills`, available across local
+repositories. It takes the personal skills under `skills/` from the checkout's
+committed `HEAD`, plus Ponytail, Matt Pocock's `engineering`, `productivity`,
+and `misc` skills, and diagram-design at the pinned commits in
+[`profiles/personal.json`](profiles/personal.json). Deprecated and
+in-progress folders are outside the selected skill roots.
+
+The preview fetches the same pinned bundles but writes nothing to the skills
+directory. Both commands leave unrelated skills and identical bundles alone
+and stop before installing anything if a selected name conflicts. Neither runs
+bundled scripts, installs plugins or hooks, nor changes project configuration.
+Review upstream changes before editing the pins. On an existing environment,
+remove or move a conflicting copy deliberately before reinstalling; avoid
+installing the same skills through both a plugin and this profile.
+Start a new Copilot session after installing so it discovers the new skills.
+
 ## Skills
 
 | Skill | What it does |
