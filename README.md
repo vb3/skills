@@ -2,7 +2,7 @@
 
 Personal AI agent skills.
 
-Each skill lives in its own directory under `skills/`, containing a `SKILL.md`
+Each active skill lives in its own directory under `skills/`, containing a `SKILL.md`
 that describes when and how the agent should use it, plus any supporting files
 (scripts, templates, references).
 
@@ -12,13 +12,18 @@ that describes when and how the agent should use it, plus any supporting files
 | --- | --- |
 | [`azure-fastapi-easy-auth`](skills/azure-fastapi-easy-auth/) | Scaffold, secure, deploy, and troubleshoot FastAPI on Azure Functions or App Service behind Microsoft Entra Easy Auth. Covers authsettingsV2 Bicep, azd deployment, delegated vs app-only access, and 401 or 403 triage. |
 | [`local-hve-core`](skills/local-hve-core/) | Wire or unwire a project-local HVE-Core clone for VS Code and Copilot CLI without installing the marketplace extension or registering components globally. |
-| [`model-routing`](skills/model-routing/) | Route OpenAI or Claude work for cost or latency, with GPT-6.1 Sol/Luna and Claude 5.5 candidates, OpenAI-first Copilot defaults, and access-aware fallbacks. Preserves host-managed subagent settings. |
 | [`skill-authoring`](skills/skill-authoring/) | Author, review, and debug the skills in this repo. Decides what belongs in a bundled script versus prose, keeps descriptions triggerable, and validates structure. |
 | [`tdd-with-agents`](skills/tdd-with-agents/) | Decide whether test-first work is worth it when an agent writes the code, and run the workflow that replaces it. Covers where the human checkpoint goes and how to tell if agent-written tests are a real safety net. |
 
 `azure-fastapi-easy-auth`, `local-hve-core`, and `skill-authoring` bundle
 executable scripts with unit tests, because their work is deterministic.
-`model-routing` and `tdd-with-agents` are judgment skills and stay prose.
+`tdd-with-agents` is a judgment skill and stays prose.
+
+## Deprecated skills
+
+- [`model-routing`](deprecated/model-routing/): Use the harness's automatic model
+  selection for routine work. Pin a model only when required or when measurements
+  justify an override.
 
 ## Structure
 
